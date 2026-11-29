@@ -4,6 +4,8 @@ metadata:
   name: {{ include "cnpg-database.fullname" . }}
   labels:
     {{- include "cnpg-database.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   instances: {{ .Values.cluster.instances }}
 
@@ -24,9 +26,41 @@ spec:
   enableSuperuserAccess: {{ .Values.cluster.enableSuperuserAccess }}
 
   bootstrap:
+    {{- if .Values.recovery.enabled }}
+    recovery:
+      source: recovery-source
+      database: {{ .Values.cluster.bootstrap.database }}
+      owner: {{ .Values.cluster.bootstrap.owner }}
+      {{- with .Values.recovery.targetTime }}
+      recoveryTarget:
+        targetTime: {{ . | quote }}
+      {{- end }}
+    {{- else }}
     initdb:
       database: {{ .Values.cluster.bootstrap.database }}
       owner: {{ .Values.cluster.bootstrap.owner }}
+    {{- end }}
+
+  {{- if .Values.recovery.enabled }}
+  externalClusters:
+    - name: recovery-source
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: {{ include "cnpg-database.fullname" . }}
+          serverName: {{ required "recovery.sourceServerName is required when recovery.enabled" .Values.recovery.sourceServerName }}
+  {{- end }}
+
+  {{- if .Values.backup.enabled }}
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: {{ include "cnpg-database.fullname" . }}
+        # A recovered cluster must archive to a different serverName than its source,
+        # otherwise CNPG refuses to start (non-empty archive).
+        serverName: {{ default (include "cnpg-database.fullname" .) .Values.backup.serverName }}
+  {{- end }}
 
   {{- with .Values.cluster.postgresql }}
   postgresql:
@@ -45,8 +79,3 @@ spec:
 
   monitoring:
     enablePodMonitor: {{ .Values.cluster.monitoring.enablePodMonitor }}
-
-  {{- with .Values.cluster.backup }}
-  backup:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}

@@ -1,0 +1,36 @@
+{{- if .Values.backup.enabled }}
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: {{ include "cnpg-database.fullname" . }}
+  labels:
+    {{- include "cnpg-database.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  configuration:
+    # Barman writes under <destinationPath>/<serverName>/, so one bucket can serve many clusters.
+    destinationPath: {{ printf "s3://%s/" .Values.backup.bucket | quote }}
+    endpointURL: {{ .Values.backup.endpointURL | quote }}
+    s3Credentials:
+      accessKeyId:
+        name: {{ include "cnpg-database.fullname" . }}-backup-credentials
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: {{ include "cnpg-database.fullname" . }}-backup-credentials
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  retentionPolicy: {{ .Values.backup.retentionPolicy | quote }}
+  instanceSidecarConfiguration:
+    env:
+      - name: AWS_DEFAULT_REGION
+        value: {{ .Values.backup.region | quote }}
+      # OCI's S3-compatible API rejects the default checksum behavior of newer AWS SDKs.
+      - name: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
+{{- end }}

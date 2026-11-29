@@ -6,6 +6,8 @@ metadata:
   name: {{ printf "%s-%s" (include "cnpg-database.fullname" $) (.name | replace "_" "-") | lower | trunc 63 | trimSuffix "-" }}
   labels:
     {{- include "cnpg-database.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
 spec:
   cluster:
     name: {{ include "cnpg-database.fullname" $ }}

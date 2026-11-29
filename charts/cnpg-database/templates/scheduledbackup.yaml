@@ -5,10 +5,14 @@ metadata:
   name: {{ include "cnpg-database.fullname" . }}
   labels:
     {{- include "cnpg-database.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
 spec:
   schedule: {{ .Values.scheduledBackup.schedule | quote }}
   backupOwnerReference: {{ .Values.scheduledBackup.backupOwnerReference }}
-  method: {{ .Values.scheduledBackup.method }}
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
   cluster:
     name: {{ include "cnpg-database.fullname" . }}
 {{- end }}

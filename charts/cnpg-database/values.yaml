@@ -43,25 +43,29 @@ cluster:
 
   # affinity: {}
 
-  # Raw passthrough to Cluster.spec.backup. Required if scheduledBackup.enabled is true.
-  # Configure barmanObjectStore here, sourcing any credentials from an existing Secret
-  # populated by an ExternalSecret at the environment level.
-  # Note: barmanObjectStore is deprecated upstream in favor of the Barman Cloud Plugin
-  # (spec.plugins) and will be removed in CloudNativePG 1.31 — migrate this chart's
-  # backup section once that plugin is installed alongside the operator.
-  # backup:
-  #   barmanObjectStore:
-  #     destinationPath: s3://bucket-name/path
-  #     endpointURL: https://s3.example.com
-  #     s3Credentials:
-  #       accessKeyId:
-  #         name: my-backup-credentials
-  #         key: ACCESS_KEY_ID
-  #       secretAccessKey:
-  #         name: my-backup-credentials
-  #         key: SECRET_ACCESS_KEY
-  #   retentionPolicy: 30d
-  backup: {}
+# Continuous WAL archiving + base backups to an S3-compatible bucket (OCI Object Storage)
+# via the Barman Cloud Plugin (environments/*/plugin-barman-cloud). Renders an ObjectStore,
+# an ExternalSecret for the credentials, and wires the plugin into the Cluster.
+backup:
+  enabled: false
+  bucket: ""
+  # e.g. https://<namespace>.compat.objectstorage.<region>.oraclecloud.com
+  endpointURL: ""
+  region: us-ashburn-1
+  retentionPolicy: 30d
+  # 1Password item (in the ClusterSecretStore's vault) with fields ACCESS_KEY_ID and ACCESS_SECRET_KEY.
+  credentialsItem: cnpg-backups-oci
+  # Archive path inside the bucket. Defaults to the cluster name. Must be changed to a new
+  # value when restoring (see docs/runbooks/cnpg-postgres.md).
+  serverName: ""
+
+# Bootstrap the cluster from the object store instead of initdb. See docs/runbooks/cnpg-postgres.md.
+recovery:
+  enabled: false
+  # serverName of the backed-up cluster to restore from.
+  sourceServerName: ""
+  # Optional point-in-time target, RFC 3339, e.g. "2026-10-24 13:00:00+00".
+  targetTime: ""
 
 # Additional databases to provision on the cluster, beyond the initdb bootstrap database.
 # databases:
@@ -69,8 +73,8 @@ cluster:
 #     owner: app
 databases: []
 
+# Requires backup.enabled.
 scheduledBackup:
   enabled: false
   schedule: "0 0 0 * * *"
-  method: barmanObjectStore
   backupOwnerReference: self

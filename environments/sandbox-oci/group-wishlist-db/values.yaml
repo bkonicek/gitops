@@ -1,4 +1,4 @@
-# POC database: single instance, minimal storage, no backups, no monitoring overhead.
+# POC database: single instance, minimal storage, no monitoring overhead.
 fullnameOverride: group-wishlist-db
 
 cluster:
@@ -9,3 +9,14 @@ cluster:
   bootstrap:
     database: wishlist
     owner: wishlist
+
+backup:
+  enabled: true
+  bucket: sandbox-oci-bk-cnpg-backups
+  endpointURL: https://idgzqxyicvo1.compat.objectstorage.us-ashburn-1.oraclecloud.com
+  # Keep storage minimal: Barman prunes backups and WAL older than this.
+  retentionPolicy: 7d
+
+scheduledBackup:
+  enabled: true
+  schedule: "0 0 0 * * *" # daily at 00:00 UTC (6-field cron, includes seconds)

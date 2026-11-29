@@ -1,0 +1,8 @@
+# Must live in the same namespace as the CloudNativePG operator (environments/sandbox-oci/cnpg).
+namespace: cnpg-system
+repoURL: https://cloudnative-pg.github.io/charts
+targetRevision: 0.8.1
+chartName: plugin-barman-cloud
+releaseName: "."
+
+serverSideApply: true

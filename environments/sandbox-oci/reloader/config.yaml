@@ -1,0 +1,5 @@
+namespace: reloader
+repoURL: https://stakater.github.io/stakater-charts
+targetRevision: 2.2.21
+chartName: reloader
+releaseName: "."

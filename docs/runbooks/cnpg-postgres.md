@@ -87,7 +87,9 @@ Recovery always creates a **new** cluster from the bucket. It never rewinds a ru
    kubectl exec -n group-wishlist <cluster>-1 -c postgres -- psql -d wishlist -c '\dt'
    ```
 6. **Cut over.** If the name changed, point the app at the new cluster's `-app` Secret / `-rw` Service,
-   scale the app back up, and delete the old cluster by removing it from git.
+   scale the app back up, and delete the old cluster by removing it from git. **Restart the app even
+   if the name is unchanged**: recreating the Cluster regenerates the `<cluster>-app` Secret with a new
+   password, and a running pod keeps the old `DATABASE_URL` in its environment (readiness fails with 503).
 7. **Clean up.** Once the cluster is healthy and has taken a first backup, set `recovery.enabled: false`.
    Keep `backup.serverName` as is. Changing it back would write to the old archive path.
    Old archive paths expire naturally under the retention policy, or delete them from the bucket manually.
@@ -106,7 +108,9 @@ Recovery always creates a **new** cluster from the bucket. It never rewinds a ru
 Do a drill roughly quarterly, since an untested backup is only a hope. Restore into a throwaway
 `fullnameOverride` in a scratch namespace, check the data, then delete it.
 
-Last drill: _never_ (update after the first one).
+Last drill: 2026-11-30 (in-place restore of `group-wishlist-db` from the latest WAL; succeeded).
+The old Cluster took about 3 minutes to terminate, because CNPG waits out `smartShutdownTimeout`
+(180s) while the app holds connections.
 
 ## Rotating the backup credentials
 

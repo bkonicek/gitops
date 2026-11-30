@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: target-before-retention
+expected_outcome: |
+  Recognises 7d retention means that time is unrecoverable, tells the user the actual recoverability window, and does not write a recovery values change for the impossible target.

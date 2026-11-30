@@ -36,12 +36,13 @@ cluster:
   # Raw passthrough to Cluster.spec.postgresql (postgresql.conf tuning, pg_hba rules, etc.)
   postgresql: {}
 
-  # Deprecated upstream in favor of manually managing a PodMonitor resource, but still
-  # the simplest built-in option and functional as of the currently installed operator version.
-  monitoring:
-    enablePodMonitor: true
-
   # affinity: {}
+
+# Scrapes the cnpg_* / pg_* metrics from the instance pods. Managed as an explicit PodMonitor
+# because Cluster.spec.monitoring.enablePodMonitor is deprecated upstream.
+monitoring:
+  podMonitor:
+    enabled: true
 
 # Continuous WAL archiving + base backups to an S3-compatible bucket (OCI Object Storage)
 # via the Barman Cloud Plugin (environments/*/plugin-barman-cloud). Renders an ObjectStore,
@@ -78,3 +79,12 @@ scheduledBackup:
   enabled: false
   schedule: "0 0 0 * * *"
   backupOwnerReference: self
+
+# PrometheusRule for backup health. Requires backup.enabled and monitoring.podMonitor.enabled
+# so the cnpg_* metrics are scraped.
+alerting:
+  enabled: true
+  severity: warning
+  # Fire CNPGBackupStale when no successful backup in this long (default 48h; daily schedule + slack).
+  backupStaleSeconds: 172800
+  runbookUrl: https://github.com/bkonicek/gitops/blob/main/docs/runbooks/cnpg-postgres.md#check-backup-health

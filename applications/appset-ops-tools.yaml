@@ -25,6 +25,20 @@ spec:
       destination:
         namespace: "{{ .namespace }}"
         server: https://kubernetes.default.svc
+      # Reloader (annotations strategy) stamps this annotation on the pod template; don't treat it as drift.
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jsonPointers:
+            - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
+        - group: apps
+          kind: StatefulSet
+          jsonPointers:
+            - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
+        - group: apps
+          kind: DaemonSet
+          jsonPointers:
+            - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
       syncPolicy:
         automated:
           prune: true # Specifies if resources should be pruned during auto-syncing ( false by default ).
@@ -32,6 +46,8 @@ spec:
           allowEmpty: true # Allows deleting all application resources during automatic syncing ( false by default ).
         syncOptions:
           - CreateNamespace=true
+          # Without this, any sync would strip the ignored annotation and trigger a rolling restart.
+          - RespectIgnoreDifferences=true
           - ServerSideApply={{ .serverSideApply | default "false"}}
   templatePatch: |
     spec:

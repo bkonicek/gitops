@@ -1,0 +1,54 @@
+{{- if and .Values.alerting.enabled .Values.backup.enabled }}
+{{- $name := include "cnpg-database.fullname" . }}
+{{- $sel := printf `namespace="%s", pod=~"%s-[0-9]+"` .Release.Namespace $name }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $name }}-backup
+  labels:
+    {{- include "cnpg-database.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: {{ $name }}-backup
+      rules:
+        - alert: CNPGBackupFailed
+          expr: |
+            max(cnpg_collector_last_failed_backup_timestamp{ {{- $sel -}} })
+              > max(cnpg_collector_last_available_backup_timestamp{ {{- $sel -}} })
+          for: 5m
+          labels:
+            severity: {{ .Values.alerting.severity | quote }}
+          annotations:
+            summary: "CNPG backup failed for {{ $name }}"
+            description: >-
+              The most recent base backup of cluster {{ $name }} in namespace {{ .Release.Namespace }}
+              failed and no successful backup has completed since.
+            runbook_url: {{ .Values.alerting.runbookUrl | quote }}
+        - alert: CNPGBackupStale
+          expr: |
+            time() - max(cnpg_collector_last_available_backup_timestamp{ {{- $sel -}} })
+              > {{ .Values.alerting.backupStaleSeconds }}
+          for: 15m
+          labels:
+            severity: {{ .Values.alerting.severity | quote }}
+          annotations:
+            summary: "No recent CNPG backup for {{ $name }}"
+            description: >-
+              Cluster {{ $name }} in namespace {{ .Release.Namespace }} has had no successful base
+              backup for more than {{ .Values.alerting.backupStaleSeconds }}s (or has never completed
+              one). Check that the ScheduledBackup is running.
+            runbook_url: {{ .Values.alerting.runbookUrl | quote }}
+        - alert: CNPGWALArchivingFailing
+          expr: |
+            sum(increase(cnpg_pg_stat_archiver_failed_count{ {{- $sel -}} }[15m])) > 0
+          for: 15m
+          labels:
+            severity: {{ .Values.alerting.severity | quote }}
+          annotations:
+            summary: "CNPG WAL archiving failing for {{ $name }}"
+            description: >-
+              WAL archiving to the object store is failing for cluster {{ $name }} in namespace
+              {{ .Release.Namespace }}. Point-in-time recovery is degraded and WAL will accumulate
+              on the primary's disk.
+            runbook_url: {{ .Values.alerting.runbookUrl | quote }}
+{{- end }}

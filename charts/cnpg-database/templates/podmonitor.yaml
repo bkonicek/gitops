@@ -1,0 +1,14 @@
+{{- if .Values.monitoring.podMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ include "cnpg-database.fullname" . }}
+  labels:
+    {{- include "cnpg-database.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: {{ include "cnpg-database.fullname" . }}
+  podMetricsEndpoints:
+    - port: metrics
+{{- end }}

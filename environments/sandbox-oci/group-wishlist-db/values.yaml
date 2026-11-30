@@ -14,6 +14,13 @@ backup:
   endpointURL: https://idgzqxyicvo1.compat.objectstorage.us-ashburn-1.oraclecloud.com
   # Keep storage minimal: Barman prunes backups and WAL older than this.
   retentionPolicy: 7d
+  # New archive path for the restored cluster; must differ from the recovery source.
+  serverName: group-wishlist-db-v2
+
+# Restore drill: bootstrap from the original archive (latest WAL). Set back to false once healthy.
+recovery:
+  enabled: true
+  sourceServerName: group-wishlist-db
 
 scheduledBackup:
   enabled: true

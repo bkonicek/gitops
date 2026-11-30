@@ -11,7 +11,7 @@ S3-compatible API.
 - **WAL archiving** is continuous (`isWALArchiver: true` on the Cluster), enabling point-in-time recovery.
 - **Base backups** run daily at 00:00 UTC via a
   [`ScheduledBackup`](../../charts/cnpg-database/templates/scheduledbackup.yaml).
-- **Location**: `s3://benkonicek-cnpg-backups/<serverName>/`. `serverName` defaults to the cluster name.
+- **Location**: `s3://sandbox-oci-bk-cnpg-backups/<serverName>/`. `serverName` defaults to the cluster name.
 - **Retention**: `7d` (set per environment), enforced by Barman. The bucket has versioning but no expiry rule, so don't add one.
 - **Credentials**: an OCI Customer Secret Key stored in 1Password item `cnpg-backups-oci`, synced by an
   [`ExternalSecret`](../../charts/cnpg-database/templates/externalsecret-backup-credentials.yaml)

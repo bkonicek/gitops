@@ -1,5 +1,6 @@
 {{- if and .Values.alerting.enabled .Values.backup.enabled }}
 {{- $name := include "cnpg-database.fullname" . }}
+{{- /* Backup metrics come from the barman-cloud plugin sidecar, not the cnpg_collector_* ones (always 0 for plugin backups). */ -}}
 {{- $sel := printf `namespace="%s", pod=~"%s-[0-9]+"` .Release.Namespace $name }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -13,8 +14,8 @@ spec:
       rules:
         - alert: CNPGBackupFailed
           expr: |
-            max(cnpg_collector_last_failed_backup_timestamp{ {{- $sel -}} })
-              > max(cnpg_collector_last_available_backup_timestamp{ {{- $sel -}} })
+            max(barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{ {{- $sel -}} })
+              > max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{ {{- $sel -}} })
           for: 5m
           labels:
             severity: {{ .Values.alerting.severity | quote }}
@@ -26,7 +27,7 @@ spec:
             runbook_url: {{ .Values.alerting.runbookUrl | quote }}
         - alert: CNPGBackupStale
           expr: |
-            time() - max(cnpg_collector_last_available_backup_timestamp{ {{- $sel -}} })
+            time() - max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{ {{- $sel -}} })
               > {{ .Values.alerting.backupStaleSeconds }}
           for: 15m
           labels:

@@ -1,0 +1,11 @@
+reloader:
+  # Opt-in only: workloads must carry a reloader.stakater.com/* annotation
+  # (e.g. secret.reloader.stakater.com/reload: "<secret>") to be restarted.
+  autoReloadAll: false
+  # Patch a pod-template annotation instead of injecting an env var, so Argo CD
+  # doesn't see the change as drift in the container env list.
+  reloadStrategy: annotations
+  # ServiceMonitor is deprecated upstream in favour of PodMonitor.
+  podMonitor:
+    enabled: true
+    namespace: reloader

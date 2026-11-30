@@ -9,6 +9,16 @@ data:
   kustomize.buildOptions: --enable-helm
   application.instanceLabelKey: argocd.argoproj.io/instance
   url: http://argo
+  # Reloader (annotations strategy) stamps this annotation on the pod template; don't treat it as drift.
+  resource.customizations.ignoreDifferences.apps_Deployment: |
+    jsonPointers:
+    - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
+  resource.customizations.ignoreDifferences.apps_StatefulSet: |
+    jsonPointers:
+    - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
+  resource.customizations.ignoreDifferences.apps_DaemonSet: |
+    jsonPointers:
+    - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
   dex.config: |
     logger:
       level: debug

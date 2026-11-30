@@ -32,6 +32,8 @@ spec:
           allowEmpty: true # Allows deleting all application resources during automatic syncing ( false by default ).
         syncOptions:
           - CreateNamespace=true
+          # Without this, any sync would strip annotations ignored via argocd-cm (e.g. Reloader's last-reloaded-from) and trigger a rolling restart.
+          - RespectIgnoreDifferences=true
           - ServerSideApply={{ .serverSideApply | default "false"}}
   templatePatch: |
     spec:

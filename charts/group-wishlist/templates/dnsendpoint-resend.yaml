@@ -1,0 +1,21 @@
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: group-wishlist-resend
+spec:
+  endpoints:
+    - dnsName: resend._domainkey.gifts.benkonicek.com
+      recordType: TXT
+      recordTTL: 180
+      targets:
+        - '"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC2VZU+DEx23J9o73jNGrpyXgQMFe1K3jA6vkykkcj9XSHm+s/ijS5IVtuelsmgr7UP8fhl/kjvEaZ524/h2uhd8/2IWUTLVlZ0hL4TGDDK+CETK1oM8qhSNyf9cuDmS+HIpY0EXtDDfrFAomLXES9x3f+Q+W8mUbTj+vsS0KDw7wIDAQAB"'
+    - dnsName: rsend.gifts.benkonicek.com
+      recordType: CNAME
+      recordTTL: 180
+      targets:
+        - rsend.forge.rmta.net
+    - dnsName: send.gifts.benkonicek.com
+      recordType: CNAME
+      recordTTL: 180
+      targets:
+        - send.forge.rmta.net

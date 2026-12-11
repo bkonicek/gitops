@@ -26,4 +26,4 @@ appVersion: "1.0"
 dependencies:
   - name: kube-prometheus-stack
     repository: https://prometheus-community.github.io/helm-charts
-    version: 95.0.0
+    version: 96.2.1
